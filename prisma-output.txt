@@ -1,0 +1,17 @@
+﻿node.exe : Loaded Prisma config 
+from prisma.config.ts.
+At D:\Installations\NodeJS\npx.ps
+1:29 char:3
++   & $NODE_EXE $NPX_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : 
+NotSpec    ified: (Loaded Prisma 
+c...isma.co    nfig.ts.:String) 
+[], RemoteExcept    ion
+    + FullyQualifiedErrorId : 
+NativeC    ommandError
+ 
+
+Prisma schema loaded from 
+prisma\schema.prisma.
+The schema at prisma\schema.prisma is valid ≡ƒÜÇ

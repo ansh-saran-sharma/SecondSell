@@ -1,0 +1,22 @@
+﻿node.exe : Loaded Prisma config from 
+prisma.config.ts.
+At D:\Installations\NodeJS\npx.ps1:29 
+char:3
++   & $NODE_EXE $NPX_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpec 
+   ified: (Loaded Prisma c...isma.co  
+  nfig.ts.:String) [], RemoteExcept   
+ ion
+    + FullyQualifiedErrorId : NativeC 
+   ommandError
+ 
+
+Prisma schema loaded from 
+prisma\schema.prisma.
+
+Γ£ö Generated Prisma Client (v7.4.1) to .\node_modules\@prisma\client in 164ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+

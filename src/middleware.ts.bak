@@ -1,0 +1,52 @@
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+
+// Routes that require authentication
+const protectedRoutes = ["/dashboard", "/sell", "/orders", "/profile"];
+// Routes that only admin can access
+const adminRoutes = ["/admin"];
+
+export function middleware(request: NextRequest) {
+    const { pathname } = request.nextUrl;
+
+    // Check if the route requires auth
+    const isProtectedRoute = protectedRoutes.some((route) =>
+        pathname.startsWith(route)
+    );
+    const isAdminRoute = adminRoutes.some((route) =>
+        pathname.startsWith(route)
+    );
+
+    // For now, let all routes through (auth will be added in Phase 2)
+    // This middleware is a placeholder that will be enhanced with NextAuth session checks
+
+    if (isProtectedRoute || isAdminRoute) {
+        // TODO: Phase 2 — Check for session token
+        // const token = request.cookies.get("next-auth.session-token");
+        // if (!token) {
+        //   const loginUrl = new URL("/login", request.url);
+        //   loginUrl.searchParams.set("callbackUrl", pathname);
+        //   return NextResponse.redirect(loginUrl);
+        // }
+    }
+
+    if (isAdminRoute) {
+        // TODO: Phase 2 — Check for admin role
+    }
+
+    return NextResponse.next();
+}
+
+export const config = {
+    matcher: [
+        /*
+         * Match all request paths except:
+         * - api routes (handled separately)
+         * - _next/static (static files)
+         * - _next/image (image optimization)
+         * - favicon.ico
+         * - public files
+         */
+        "/((?!api|_next/static|_next/image|favicon.ico|.*\\..*$).*)",
+    ],
+};
