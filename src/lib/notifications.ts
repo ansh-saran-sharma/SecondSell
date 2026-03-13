@@ -199,59 +199,28 @@ function buildEmailHtml(title: string, body: string): string {
 }
 
 // ============================================================
-// SMS — MSG91 (stubbed in dev)
+// SMS — (Stubbed for now, replace with new service)
 // ============================================================
 
 async function sendSMS(input: SendNotificationInput, phone: string | null) {
     if (!phone) return null;
 
-    if (IS_DEV) {
-        console.log(`📱 [SMS STUB] To: ${phone}`);
-        console.log(`   Message: ${input.body}`);
+    console.log(`📱 [SMS STUB] To: ${phone}`);
+    console.log(`   Message: ${input.body}`);
 
-        return prisma.notification.create({
-            data: {
-                userId: input.userId,
-                type: input.type,
-                channel: "SMS",
-                title: input.title,
-                body: input.body,
-                data: input.data || undefined,
-                sentAt: new Date(),
-            },
-        });
-    }
+    // TODO: Implement new SMS provider here
 
-    // Production: MSG91 API
-    try {
-        await fetch("https://api.msg91.com/api/v5/flow/", {
-            method: "POST",
-            headers: {
-                authkey: process.env.MSG91_AUTH_KEY || "",
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-                template_id: process.env.MSG91_TEMPLATE_ID,
-                short_url: "0",
-                recipients: [{ mobiles: phone, message: input.body }],
-            }),
-        });
-
-        return prisma.notification.create({
-            data: {
-                userId: input.userId,
-                type: input.type,
-                channel: "SMS",
-                title: input.title,
-                body: input.body,
-                data: input.data || undefined,
-                sentAt: new Date(),
-            },
-        });
-    } catch (error) {
-        console.error("MSG91 SMS error:", error);
-        return null;
-    }
+    return prisma.notification.create({
+        data: {
+            userId: input.userId,
+            type: input.type,
+            channel: "SMS",
+            title: input.title,
+            body: input.body,
+            data: input.data || undefined,
+            sentAt: new Date(),
+        },
+    });
 }
 
 // ============================================================

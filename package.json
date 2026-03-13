@@ -23,6 +23,8 @@
         "@types/pg": "^8.16.0",
         "@types/react": "^19.2.14",
         "@types/react-dom": "^19.2.3",
+        "@upstash/ratelimit": "^2.0.8",
+        "@upstash/redis": "^1.36.4",
         "autoprefixer": "^10.4.24",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",

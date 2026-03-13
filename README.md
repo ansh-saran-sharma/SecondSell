@@ -12,7 +12,7 @@ A full-stack marketplace application built with **Next.js 16**, **Prisma**, **Po
 - **Secure Payments** — Razorpay checkout with escrow protection (funds held until delivery confirmed)
 - **Order Tracking** — Real-time shipment tracking via Shiprocket, delivery confirmation
 - **Dispute Resolution** — 3-tier system (auto-resolve, seller evidence, admin adjudication) with evidence upload
-- **Notifications** — In-app (badge + dropdown), email (Resend), SMS (MSG91)
+- **Notifications** — In-app (badge + dropdown), email (Resend), SMS (Stubbed)
 
 ### For Sellers
 - **AI-Powered Listings** — Upload a photo; Gemini AI generates title, description, category, condition, and price suggestion
@@ -42,7 +42,7 @@ A full-stack marketplace application built with **Next.js 16**, **Prisma**, **Po
 | **AI** | Google Gemini (listing auto-generation) |
 | **Storage** | Supabase Storage (image uploads) |
 | **Email** | Resend (transactional emails) |
-| **SMS** | MSG91 (OTP + notifications) |
+| **SMS** | Stubbed (Pending integration) |
 | **Styling** | Tailwind CSS 4 + custom design system |
 | **Theme** | next-themes (light/dark mode) |
 
@@ -138,9 +138,7 @@ GEMINI_API_KEY="..."
 RESEND_API_KEY="..."
 RESEND_FROM_EMAIL="noreply@secondsell.in"
 
-# SMS (MSG91) — optional in dev
-MSG91_AUTH_KEY="..."
-MSG91_TEMPLATE_ID="..."
+
 ```
 
 ### 3. Database Setup

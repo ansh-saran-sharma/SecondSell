@@ -11,7 +11,7 @@ import { sanitizeText, sanitizeMultiline } from "@/lib/sanitize";
 export async function POST(req: NextRequest) {
     try {
         // Rate limit write operations
-        const rateLimited = checkRateLimit(req, writeLimiter);
+        const rateLimited = await checkRateLimit(req, writeLimiter);
         if (rateLimited) return rateLimited;
 
         const session = await auth();
