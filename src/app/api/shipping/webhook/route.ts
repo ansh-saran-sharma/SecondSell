@@ -9,7 +9,7 @@ import { getConfig } from "@/lib/config";
 export async function POST(req: NextRequest) {
     try {
         // Rate limit webhooks
-        const rateLimited = checkRateLimit(req, webhookLimiter);
+        const rateLimited = await checkRateLimit(req, webhookLimiter);
         if (rateLimited) return rateLimited;
 
         // Verify webhook source

@@ -7,7 +7,7 @@ import { checkRateLimit, webhookLimiter } from "@/lib/rate-limit";
 export async function POST(req: NextRequest) {
     try {
         // Rate limit webhooks
-        const rateLimited = checkRateLimit(req, webhookLimiter);
+        const rateLimited = await checkRateLimit(req, webhookLimiter);
         if (rateLimited) return rateLimited;
 
         const rawBody = await req.text();

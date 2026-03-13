@@ -1,99 +1,58 @@
 /**
- * Rate Limiter
+ * Rate Limiter — Upstash Redis
  *
- * In-memory sliding window rate limiter.
- * For production with multiple instances, replace the Map store
- * with Redis (INCR + EXPIRE) by setting REDIS_URL.
- *
- * Usage:
- *   const limiter = createRateLimiter({ windowMs: 60000, max: 10 });
- *   const result = limiter.check(identifier);
- *   if (!result.allowed) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+ * Production-ready, distributed rate limiting using Upstash Redis.
+ * Falls back to a permissive no-op if UPSTASH env vars are missing (dev mode).
  */
 
-interface RateLimitOptions {
-    /** Window duration in milliseconds */
-    windowMs: number;
-    /** Maximum requests per window */
-    max: number;
-}
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+import { NextResponse } from "next/server";
 
-interface RateLimitResult {
-    allowed: boolean;
-    remaining: number;
-    resetAt: number;
-}
+// ============================================================
+// Redis client (singleton)
+// ============================================================
 
-interface TokenBucket {
-    count: number;
-    resetAt: number;
-}
+const redis =
+    process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+        ? new Redis({
+              url: process.env.UPSTASH_REDIS_REST_URL,
+              token: process.env.UPSTASH_REDIS_REST_TOKEN,
+          })
+        : null;
 
-export function createRateLimiter(options: RateLimitOptions) {
-    const store = new Map<string, TokenBucket>();
+// ============================================================
+// Limiter factory
+// ============================================================
 
-    // Cleanup expired entries every 60s
-    const interval = setInterval(() => {
-        const now = Date.now();
-        for (const [key, bucket] of store) {
-            if (bucket.resetAt <= now) store.delete(key);
-        }
-    }, 60_000);
-
-    // Prevent the interval from keeping the process alive
-    if (typeof interval === "object" && "unref" in interval) {
-        interval.unref();
-    }
-
-    return {
-        check(identifier: string): RateLimitResult {
-            const now = Date.now();
-            const bucket = store.get(identifier);
-
-            if (!bucket || bucket.resetAt <= now) {
-                // Start new window
-                store.set(identifier, { count: 1, resetAt: now + options.windowMs });
-                return { allowed: true, remaining: options.max - 1, resetAt: now + options.windowMs };
-            }
-
-            bucket.count++;
-            const allowed = bucket.count <= options.max;
-            return {
-                allowed,
-                remaining: Math.max(0, options.max - bucket.count),
-                resetAt: bucket.resetAt,
-            };
-        },
-
-        /** Set rate limit headers on response */
-        headers(result: RateLimitResult): Record<string, string> {
-            return {
-                "X-RateLimit-Limit": String(options.max),
-                "X-RateLimit-Remaining": String(result.remaining),
-                "X-RateLimit-Reset": String(Math.ceil(result.resetAt / 1000)),
-            };
-        },
-    };
+function createLimiter(prefix: string, requests: number, window: string) {
+    if (!redis) return null;
+    return new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(requests, window as Parameters<typeof Ratelimit.slidingWindow>[1]),
+        prefix: `rl:${prefix}`,
+        analytics: true,
+    });
 }
 
 // ============================================================
-// Pre-configured limiters for different route types
+// Pre-configured limiters
 // ============================================================
 
 /** General API: 100 requests per minute */
-export const apiLimiter = createRateLimiter({ windowMs: 60_000, max: 100 });
+export const apiLimiter = createLimiter("api", 100, "60 s");
 
 /** Auth endpoints (OTP, login): 5 requests per minute */
-export const authLimiter = createRateLimiter({ windowMs: 60_000, max: 5 });
+export const authLimiter = createLimiter("auth", 5, "60 s");
 
 /** Write operations (create listing, order): 20 per minute */
-export const writeLimiter = createRateLimiter({ windowMs: 60_000, max: 20 });
+export const writeLimiter = createLimiter("write", 20, "60 s");
 
 /** Upload: 10 per minute */
-export const uploadLimiter = createRateLimiter({ windowMs: 60_000, max: 10 });
+export const uploadLimiter = createLimiter("upload", 10, "60 s");
 
 /** Webhooks: 200 per minute (high throughput) */
-export const webhookLimiter = createRateLimiter({ windowMs: 60_000, max: 200 });
+export const webhookLimiter = createLimiter("webhook", 200, "60 s");
 
 // ============================================================
 // Helper to get client IP from Next.js request
@@ -111,23 +70,26 @@ export function getClientIp(req: Request): string {
 // Convenience: check rate limit & return 429 if exceeded
 // ============================================================
 
-import { NextResponse } from "next/server";
-
-export function checkRateLimit(
+export async function checkRateLimit(
     req: Request,
-    limiter: ReturnType<typeof createRateLimiter> = apiLimiter
-): NextResponse | null {
-    const ip = getClientIp(req);
-    const result = limiter.check(ip);
+    limiter: ReturnType<typeof createLimiter> = apiLimiter
+): Promise<NextResponse | null> {
+    // No Redis configured — allow all requests (dev mode)
+    if (!limiter) return null;
 
-    if (!result.allowed) {
+    const ip = getClientIp(req);
+    const { success, limit, remaining, reset } = await limiter.limit(ip);
+
+    if (!success) {
         return NextResponse.json(
             { error: "Too many requests. Please try again later." },
             {
                 status: 429,
                 headers: {
-                    ...limiter.headers(result),
-                    "Retry-After": String(Math.ceil((result.resetAt - Date.now()) / 1000)),
+                    "X-RateLimit-Limit": String(limit),
+                    "X-RateLimit-Remaining": String(remaining),
+                    "X-RateLimit-Reset": String(Math.ceil(reset / 1000)),
+                    "Retry-After": String(Math.ceil((reset - Date.now()) / 1000)),
                 },
             }
         );

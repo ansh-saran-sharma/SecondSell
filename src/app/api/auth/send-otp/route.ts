@@ -8,7 +8,7 @@ import { storeOtp, isRecentlySent } from "@/lib/otp-store";
 export async function POST(req: NextRequest) {
     try {
         // Rate limit: 5 OTP requests per minute per IP
-        const rateLimited = checkRateLimit(req, authLimiter);
+        const rateLimited = await checkRateLimit(req, authLimiter);
         if (rateLimited) return rateLimited;
 
         const session = await auth();
@@ -44,21 +44,9 @@ export async function POST(req: NextRequest) {
         // Store OTP with 5-minute expiry
         storeOtp(phone, otp);
 
-        // In production: Send via MSG91
-        // const msg91Response = await fetch('https://control.msg91.com/api/v5/otp', {
-        //   method: 'POST',
-        //   headers: {
-        //     'Content-Type': 'application/json',
-        //     'authkey': process.env.MSG91_AUTH_KEY!,
-        //   },
-        //   body: JSON.stringify({
-        //     template_id: process.env.MSG91_TEMPLATE_ID,
-        //     mobile: `91${phone}`,
-        //     otp,
-        //   }),
-        // });
-
-        console.log(`[DEV] OTP for +91${phone}: ${otp}`);
+        // TODO: Implement alternative SMS service here
+        // For now, in development or until the new service is integrated, just log it:
+        console.log(`[DEV/STUB] OTP for +91${phone}: ${otp}`);
 
         return NextResponse.json({ success: true, message: "OTP sent successfully" });
     } catch (error) {

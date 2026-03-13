@@ -16,7 +16,7 @@ export async function POST(
 ) {
     try {
         // Rate limit uploads
-        const rateLimited = checkRateLimit(req, uploadLimiter);
+        const rateLimited = await checkRateLimit(req, uploadLimiter);
         if (rateLimited) return rateLimited;
 
         const session = await auth();
