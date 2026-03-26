@@ -241,7 +241,7 @@ export async function notifyOrderCreated(orderId: string, buyerId: string, selle
         userId: sellerId,
         type: "order_created",
         title: "New Sale!",
-        body: `Someone purchased "${listingTitle}". Please ship the item within 48 hours.`,
+        body: `Someone purchased "${listingTitle}". Please ship the item within 7 days.`,
         data: { orderId },
         channels: ["IN_APP", "EMAIL", "SMS"],
     });
@@ -263,7 +263,7 @@ export async function notifyOrderDelivered(orderId: string, buyerId: string) {
         userId: buyerId,
         type: "order_delivered",
         title: "Order Delivered!",
-        body: "Your order has been delivered. Please inspect and confirm receipt within 48 hours.",
+        body: "Your order has been delivered. Please inspect and confirm receipt within 7 days.",
         data: { orderId },
         channels: ["IN_APP", "EMAIL", "SMS"],
     });

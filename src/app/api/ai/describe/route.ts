@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { aiDescriptionSchema } from "@/validators/listing.schema";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 export async function POST(req: NextRequest) {
     try {
@@ -21,44 +22,53 @@ export async function POST(req: NextRequest) {
 
         const { imageUrls, category, condition } = parsed.data;
 
-        // In production: Call OpenAI GPT-4o Vision API
-        // const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-        // const response = await openai.chat.completions.create({
-        //   model: "gpt-4o",
-        //   messages: [
-        //     {
-        //       role: "system",
-        //       content: "You are an expert marketplace listing writer. Generate a compelling title and description for a second-hand item listing. Focus on: condition, key features, brand/model if identifiable, and any defects visible. Be honest and concise. Format: JSON with 'title' and 'description'."
-        //     },
-        //     {
-        //       role: "user",
-        //       content: [
-        //         { type: "text", text: `Category: ${category || 'Unknown'}. Condition: ${condition || 'Unknown'}. Generate a title and description.` },
-        //         ...imageUrls.map(url => ({ type: "image_url" as const, image_url: { url } })),
-        //       ],
-        //     },
-        //   ],
-        //   response_format: { type: "json_object" },
-        //   max_tokens: 500,
-        // });
+        const apiKey = process.env.GEMINI_API_KEY;
+        if (!apiKey) {
+            return NextResponse.json({ error: "Gemini API key not configured" }, { status: 500 });
+        }
 
-        // Mock AI response for development
-        const conditionDescriptions: Record<string, string> = {
-            LIKE_NEW: "practically brand new with minimal signs of use",
-            GOOD: "in great condition with minor wear from normal use",
-            FAIR: "in fair condition with visible signs of use but fully functional",
-            POOR: "working but shows significant wear and some cosmetic issues",
-        };
+        const genAI = new GoogleGenerativeAI(apiKey);
+        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
-        const condText = condition ? conditionDescriptions[condition] || "" : "";
-        const catText = category || "item";
+        const prompt = `You are an expert marketplace listing writer. Generate a compelling, honest, and concise title and description for a second-hand item listing. 
+Category: ${category || 'Unknown'}
+Condition: ${condition || 'Unknown'}
+Analyze the attached images to identify the brand, model, features, and apparent condition.
 
-        const mockResponse = {
-            title: `Pre-Owned ${catText.charAt(0).toUpperCase() + catText.slice(1)} — Excellent Value`,
-            description: `This ${catText.toLowerCase()} is ${condText || "in good condition"}. It comes from a clean, smoke-free environment and has been well maintained throughout its use.\n\nKey highlights:\n• Fully functional with all original features working perfectly\n• Clean and well-maintained appearance\n• Great value at the listed price\n• Ready for immediate use\n\nPlease feel free to message me with any questions about this item. Serious buyers only, no lowball offers please.`,
-        };
+Return EXACTLY a JSON object with this structure, and nothing else (no markdown wrappers like \`\`\`json):
+{
+  "title": "A short, catchy title specifying the item",
+  "description": "A detailed multi-line description covering its condition, features, value, etc."
+}`;
 
-        return NextResponse.json(mockResponse);
+        const inlineDataParts = imageUrls.map((dataUrl: string) => {
+            const [header, base64] = dataUrl.split(',');
+            const mimeType = header.split(':')[1]?.split(';')[0] || "image/jpeg";
+            return {
+                inlineData: {
+                    data: base64,
+                    mimeType,
+                }
+            };
+        });
+
+        const result = await model.generateContent([prompt, ...inlineDataParts]);
+        const responseText = result.response.text();
+        
+        let aiResponse;
+        try {
+            // Strip markdown JSON block if it unexpectedly returns one
+            const cleanedText = responseText.replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
+            aiResponse = JSON.parse(cleanedText);
+        } catch (e) {
+            console.error("Failed to parse Gemini response:", responseText);
+            return NextResponse.json({ error: "AI returned invalid format" }, { status: 500 });
+        }
+
+        return NextResponse.json({
+            title: aiResponse.title,
+            description: aiResponse.description 
+        });
     } catch (error) {
         console.error("AI description error:", error);
         return NextResponse.json({ error: "Failed to generate description" }, { status: 500 });

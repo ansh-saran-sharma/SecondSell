@@ -1,8 +1,5 @@
 import NextAuth from "next-auth";
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import Google from "next-auth/providers/google";
-import Apple from "next-auth/providers/apple";
-import Facebook from "next-auth/providers/facebook";
 import Resend from "next-auth/providers/resend";
 import { prisma } from "@/lib/prisma";
 import type { UserRole } from "@prisma/client";
@@ -21,30 +18,23 @@ declare module "next-auth" {
     }
 }
 
+// Calculate session length from env, default back to 20 days if missing
+const sessionDays = parseInt(process.env.SESSION_MAX_AGE_DAYS || "20", 10);
+const SESSION_MAX_AGE = sessionDays * 24 * 60 * 60;
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
     adapter: PrismaAdapter(prisma),
-    session: { strategy: "database" },
+    session: {
+        strategy: "database",
+        maxAge: SESSION_MAX_AGE,
+        updateAge: 24 * 60 * 60, // Refresh the session timestamp once per day
+    },
     pages: {
         signIn: "/login",
         error: "/login",
         newUser: "/complete-profile",
     },
     providers: [
-        Google({
-            clientId: process.env.AUTH_GOOGLE_ID,
-            clientSecret: process.env.AUTH_GOOGLE_SECRET,
-            allowDangerousEmailAccountLinking: true,
-        }),
-        Apple({
-            clientId: process.env.AUTH_APPLE_ID,
-            clientSecret: process.env.AUTH_APPLE_SECRET,
-            allowDangerousEmailAccountLinking: true,
-        }),
-        Facebook({
-            clientId: process.env.AUTH_FACEBOOK_ID,
-            clientSecret: process.env.AUTH_FACEBOOK_SECRET,
-            allowDangerousEmailAccountLinking: true,
-        }),
         Resend({
             apiKey: process.env.AUTH_RESEND_KEY,
             from: process.env.EMAIL_FROM || "noreply@secondsell.in",

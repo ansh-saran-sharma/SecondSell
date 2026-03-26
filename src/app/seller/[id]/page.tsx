@@ -1,7 +1,9 @@
-import { Metadata } from "next";
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
-    User,
     MapPin,
     Calendar,
     CheckCircle2,
@@ -9,65 +11,34 @@ import {
     Package,
     ArrowLeft,
     ShieldCheck,
+    Loader2,
+    UserX,
 } from "lucide-react";
 
-// Mock data — in production, fetch from API based on [id]
-const mockSeller = {
-    id: "seller-1",
-    displayName: "Priya Sharma",
-    avatarUrl: null,
-    city: "Bangalore",
-    state: "Karnataka",
-    bio: "Tech enthusiast and avid reader. Selling quality pre-owned items at fair prices. Fast shipping guaranteed!",
-    memberSince: "January 2025",
-    phoneVerified: true,
-    emailVerified: true,
-    totalListings: 24,
-    activeListing: 8,
-    totalSold: 16,
-    rating: 4.8,
-    reviewCount: 12,
-};
+interface SellerData {
+    id: string;
+    displayName: string;
+    avatarUrl: string | null;
+    bio: string | null;
+    city: string | null;
+    state: string | null;
+    emailVerified: boolean;
+    phoneVerified: boolean;
+    memberSince: string;
+    totalListings: number;
+    totalSold: number;
+    rating: number;
+    reviewCount: number;
+}
 
-const mockListings = [
-    {
-        id: "1",
-        title: "iPhone 14 Pro Max 256GB — Deep Purple",
-        price: 5999900,
-        image: "/placeholder-listing.jpg",
-        condition: "Like New",
-        city: "Bangalore",
-    },
-    {
-        id: "2",
-        title: "Sony WH-1000XM5 Wireless Headphones",
-        price: 1899900,
-        image: "/placeholder-listing.jpg",
-        condition: "Good",
-        city: "Bangalore",
-    },
-    {
-        id: "3",
-        title: "MacBook Air M2 — Midnight 8/256GB",
-        price: 7499900,
-        image: "/placeholder-listing.jpg",
-        condition: "Like New",
-        city: "Bangalore",
-    },
-    {
-        id: "4",
-        title: 'Samsung 55" QLED 4K Smart TV',
-        price: 4499900,
-        image: "/placeholder-listing.jpg",
-        condition: "Good",
-        city: "Bangalore",
-    },
-];
-
-export const metadata: Metadata = {
-    title: "Seller Profile",
-    description: "View seller profile and listings on SecondSell",
-};
+interface ListingData {
+    id: string;
+    title: string;
+    price: number;
+    condition: string;
+    city: string;
+    image: string | null;
+}
 
 function formatPrice(paise: number): string {
     return new Intl.NumberFormat("en-IN", {
@@ -77,9 +48,64 @@ function formatPrice(paise: number): string {
     }).format(paise / 100);
 }
 
+function formatDate(dateString: string): string {
+    return new Date(dateString).toLocaleDateString("en-IN", {
+        month: "long",
+        year: "numeric",
+    });
+}
+
 export default function SellerProfilePage() {
-    const seller = mockSeller;
-    const listings = mockListings;
+    const params = useParams();
+    const sellerId = params.id as string;
+
+    const [seller, setSeller] = useState<SellerData | null>(null);
+    const [listings, setListings] = useState<ListingData[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [notFound, setNotFound] = useState(false);
+
+    useEffect(() => {
+        if (!sellerId) return;
+        setIsLoading(true);
+
+        fetch(`/api/sellers/${sellerId}`)
+            .then(async (res) => {
+                if (!res.ok) {
+                    if (res.status === 404) setNotFound(true);
+                    return;
+                }
+                const data = await res.json();
+                setSeller(data.seller);
+                setListings(data.listings || []);
+            })
+            .catch(() => setNotFound(true))
+            .finally(() => setIsLoading(false));
+    }, [sellerId]);
+
+    if (isLoading) {
+        return (
+            <div className="min-h-[80vh] flex items-center justify-center">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+        );
+    }
+
+    if (notFound || !seller) {
+        return (
+            <div className="min-h-[80vh] flex items-center justify-center">
+                <div className="text-center">
+                    <UserX className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                    <h2 className="text-lg font-semibold mb-2">Seller not found</h2>
+                    <p className="text-sm text-muted-foreground mb-4">
+                        This seller profile doesn&apos;t exist or has been removed.
+                    </p>
+                    <Link href="/browse" className="text-primary font-medium hover:underline">
+                        Back to Browse
+                    </Link>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-gray-50/50 dark:bg-gray-950/50">
@@ -121,13 +147,15 @@ export default function SellerProfilePage() {
                                 )}
                             </div>
                             <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground mb-3">
-                                <span className="flex items-center gap-1">
-                                    <MapPin className="w-3.5 h-3.5" />
-                                    {seller.city}, {seller.state}
-                                </span>
+                                {seller.city && (
+                                    <span className="flex items-center gap-1">
+                                        <MapPin className="w-3.5 h-3.5" />
+                                        {seller.city}{seller.state ? `, ${seller.state}` : ""}
+                                    </span>
+                                )}
                                 <span className="flex items-center gap-1">
                                     <Calendar className="w-3.5 h-3.5" />
-                                    Joined {seller.memberSince}
+                                    Joined {formatDate(seller.memberSince)}
                                 </span>
                             </div>
                             {seller.bio && (
@@ -144,7 +172,7 @@ export default function SellerProfilePage() {
                             <div className="text-center">
                                 <div className="flex items-center gap-1 justify-center">
                                     <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-                                    <p className="text-2xl font-bold">{seller.rating}</p>
+                                    <p className="text-2xl font-bold">{seller.rating > 0 ? seller.rating : "—"}</p>
                                 </div>
                                 <p className="text-xs text-muted-foreground">{seller.reviewCount} reviews</p>
                             </div>
@@ -177,43 +205,58 @@ export default function SellerProfilePage() {
                 <div>
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="text-xl font-bold">Active Listings</h2>
-                        <span className="text-sm text-muted-foreground">{seller.activeListing} items</span>
+                        <span className="text-sm text-muted-foreground">{listings.length} items</span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {listings.map((listing) => (
-                            <Link
-                                key={listing.id}
-                                href={`/listing/${listing.id}`}
-                                className="group rounded-2xl border bg-card overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
-                            >
-                                <div className="aspect-square bg-muted relative overflow-hidden">
-                                    <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">
-                                        <Package className="w-10 h-10" />
+                    {listings.length === 0 ? (
+                        <div className="rounded-2xl border bg-card p-12 text-center">
+                            <Package className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+                            <p className="text-sm text-muted-foreground">This seller has no active listings right now.</p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            {listings.map((listing) => (
+                                <Link
+                                    key={listing.id}
+                                    href={`/listing/${listing.id}`}
+                                    className="group rounded-2xl border bg-card overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
+                                >
+                                    <div className="aspect-square bg-muted relative overflow-hidden">
+                                        {listing.image ? (
+                                            <img
+                                                src={listing.image}
+                                                alt={listing.title}
+                                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                            />
+                                        ) : (
+                                            <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">
+                                                <Package className="w-10 h-10" />
+                                            </div>
+                                        )}
+                                        <div className="absolute top-2 left-2">
+                                            <span className="px-2 py-0.5 bg-black/60 text-white text-[10px] font-medium rounded-full">
+                                                {listing.condition}
+                                            </span>
+                                        </div>
                                     </div>
-                                    <div className="absolute top-2 left-2">
-                                        <span className="px-2 py-0.5 bg-black/60 text-white text-[10px] font-medium rounded-full">
-                                            {listing.condition}
-                                        </span>
+                                    <div className="p-3">
+                                        <h3 className="text-sm font-medium line-clamp-2 group-hover:text-primary transition-colors">
+                                            {listing.title}
+                                        </h3>
+                                        <div className="flex items-center justify-between mt-2">
+                                            <p className="text-base font-bold text-primary">
+                                                {formatPrice(listing.price)}
+                                            </p>
+                                            <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                                                <MapPin className="w-2.5 h-2.5" />
+                                                {listing.city}
+                                            </span>
+                                        </div>
                                     </div>
-                                </div>
-                                <div className="p-3">
-                                    <h3 className="text-sm font-medium line-clamp-2 group-hover:text-primary transition-colors">
-                                        {listing.title}
-                                    </h3>
-                                    <div className="flex items-center justify-between mt-2">
-                                        <p className="text-base font-bold text-primary">
-                                            {formatPrice(listing.price)}
-                                        </p>
-                                        <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
-                                            <MapPin className="w-2.5 h-2.5" />
-                                            {listing.city}
-                                        </span>
-                                    </div>
-                                </div>
-                            </Link>
-                        ))}
-                    </div>
+                                </Link>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

@@ -14,6 +14,7 @@ import {
     Shield,
     Loader2,
     Settings,
+    MessageSquare,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ const adminNav = [
     { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
     { label: "Disputes", href: "/admin/disputes", icon: AlertTriangle },
     { label: "Settings", href: "/admin/settings", icon: Settings },
+    { label: "Reviews", href: "/admin/reviews", icon: MessageSquare },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
