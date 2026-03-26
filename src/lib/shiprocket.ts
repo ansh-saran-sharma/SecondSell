@@ -319,11 +319,13 @@ export function mapShiprocketStatus(statusId: number | string): string {
 }
 
 // ============================================================
-// Check if auto-release should happen (48h after delivery)
+// Check if auto-release should happen (configurable, default 7 days)
 // ============================================================
 
-export function shouldAutoRelease(deliveredAt: Date): boolean {
-    const AUTO_RELEASE_HOURS = 48;
-    const releaseAt = new Date(deliveredAt.getTime() + AUTO_RELEASE_HOURS * 60 * 60 * 1000);
+import { getConfig } from "@/lib/config";
+
+export async function shouldAutoRelease(deliveredAt: Date): Promise<boolean> {
+    const autoReleaseHours = await getConfig("escrow_auto_release_hours", 168);
+    const releaseAt = new Date(deliveredAt.getTime() + autoReleaseHours * 60 * 60 * 1000);
     return new Date() >= releaseAt;
 }

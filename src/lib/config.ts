@@ -46,7 +46,7 @@ export const CONFIG_DEFAULTS: Record<string, { value: any; label: string; group:
     package_max_dimension:    { value: 300,   label: "Max Package Dimension (cm)",      group: "shipping", type: "number" },
 
     // Escrow & Timers
-    escrow_auto_release_hours: { value: 48,    label: "Auto-Release Escrow After (hours)", group: "escrow", type: "number" },
+    escrow_auto_release_hours: { value: 168,   label: "Auto-Release Escrow After (hours)", group: "escrow", type: "number" },
     view_dedup_window_minutes: { value: 15,    label: "View Count Dedup Window (min)",     group: "escrow", type: "number" },
 
     // Listing Rules

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Loader2, Package } from "lucide-react";
+import { Loader2, Package, Unlock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 function formatPrice(paise: number): string {
@@ -30,6 +30,7 @@ export default function AdminOrdersPage() {
     const [totalPages, setTotalPages] = useState(1);
     const [statusFilter, setStatusFilter] = useState("");
     const [isLoading, setIsLoading] = useState(true);
+    const [releasingId, setReleasingId] = useState<string | null>(null);
 
     const fetchOrders = async (p: number) => {
         setIsLoading(true);
@@ -45,6 +46,28 @@ export default function AdminOrdersPage() {
     };
 
     useEffect(() => { fetchOrders(page); }, [page, statusFilter]);
+
+    const releaseEscrow = async (orderId: string) => {
+        if (!confirm("Are you sure you want to manually release escrow for this order? This will initiate the seller payout.")) return;
+        setReleasingId(orderId);
+        try {
+            const res = await fetch("/api/admin/orders", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ orderId, action: "release_escrow" }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert(data.error || "Failed to release escrow");
+            } else {
+                fetchOrders(page);
+            }
+        } catch {
+            alert("Network error");
+        } finally {
+            setReleasingId(null);
+        }
+    };
 
     return (
         <div className="p-6 lg:p-8">
@@ -77,6 +100,7 @@ export default function AdminOrdersPage() {
                                     <th className="px-4 py-3">Status</th>
                                     <th className="px-4 py-3">Shipping</th>
                                     <th className="px-4 py-3">Date</th>
+                                    <th className="px-4 py-3">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -104,6 +128,18 @@ export default function AdminOrdersPage() {
                                         </td>
                                         <td className="px-4 py-3 text-[10px] text-muted-foreground">
                                             {new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            {["DELIVERED", "BUYER_CONFIRMED", "PAID_PENDING_SHIPMENT"].includes(o.status) && (
+                                                <button
+                                                    onClick={() => releaseEscrow(o.id)}
+                                                    disabled={releasingId === o.id}
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-semibold rounded-lg bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50 transition-colors disabled:opacity-50"
+                                                >
+                                                    {releasingId === o.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Unlock className="w-3 h-3" />}
+                                                    Release Escrow
+                                                </button>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}

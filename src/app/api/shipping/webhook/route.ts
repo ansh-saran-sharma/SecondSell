@@ -120,7 +120,7 @@ export async function POST(req: NextRequest) {
 
             // If delivered, set auto-release timer
             if (newOrderStatus === "DELIVERED") {
-                const autoReleaseHours = await getConfig("escrow_auto_release_hours", 48);
+                const autoReleaseHours = await getConfig("escrow_auto_release_hours", 168);
                 const autoReleaseAt = new Date(Date.now() + autoReleaseHours * 60 * 60 * 1000);
                 await prisma.order.update({
                     where: { id: shipment.orderId },
@@ -131,7 +131,7 @@ export async function POST(req: NextRequest) {
 
         // Check auto-release for delivered orders
         if (newTrackingStatus === "DELIVERED" && shipment.order.autoReleaseAt) {
-            if (shouldAutoRelease(shipment.order.autoReleaseAt)) {
+            if (await shouldAutoRelease(shipment.order.autoReleaseAt)) {
                 // Auto-release escrow
                 await prisma.order.update({
                     where: { id: shipment.orderId },
@@ -143,7 +143,7 @@ export async function POST(req: NextRequest) {
                         orderId: shipment.orderId,
                         status: "ESCROW_RELEASED",
                         changedBy: "system",
-                        notes: "Auto-released after 48 hours post-delivery",
+                        notes: "Auto-released after 7 days post-delivery",
                     },
                 });
 

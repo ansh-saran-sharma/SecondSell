@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { unstable_cache } from "next/cache";
 import {
     ArrowRight,
     Shield,
@@ -82,6 +83,23 @@ async function getFeaturedListings() {
     }
 }
 
+// Fetch featured reviews (cached for 1 hour for performance)
+const getFeaturedReviews = unstable_cache(
+    async () => {
+        try {
+            return await prisma.review.findMany({
+                where: { isFeatured: true },
+                orderBy: { createdAt: "desc" },
+                take: 3,
+            });
+        } catch {
+            return [];
+        }
+    },
+    ["featured-reviews"],
+    { revalidate: 3600 }
+);
+
 // Fallback demo listings (shown when DB is empty)
 const demoListings = [
     { id: "1", title: "iPhone 14 Pro Max 256GB — Deep Purple", price: 6499900, image: "https://images.unsplash.com/photo-1678685888221-cda773a3dcdb?w=400&h=300&fit=crop", condition: "LIKE_NEW", city: "Mumbai", views: 342, isPromoted: true },
@@ -113,6 +131,7 @@ function formatPrice(paise: number): string {
 
 export default async function HomePage() {
     const dbListings = await getFeaturedListings();
+    const dbReviews = await getFeaturedReviews();
     const useDemoData = dbListings.length === 0;
 
     // Map DB listings to display format
@@ -456,47 +475,72 @@ export default async function HomePage() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 stagger-children">
-                    {[
-                        {
-                            name: "Priya Sharma",
-                            city: "Mumbai",
-                            text: "Sold my old MacBook in 2 days! The AI listed it perfectly and the escrow gave the buyer confidence. Got ₹45,000 directly in my bank.",
-                            rating: 5,
-                        },
-                        {
-                            name: "Rahul Verma",
-                            city: "Delhi",
-                            text: "Found a barely-used PS5 for ₹30K. The condition was exactly as described. Shipping was fast and I had 48 hours to verify. Absolutely love this platform!",
-                            rating: 5,
-                        },
-                        {
-                            name: "Ananya Patel",
-                            city: "Bangalore",
-                            text: "I've sold 15+ items on SecondSell. The AI description feature saves me so much time. Just snap a photo and it does the rest. Highly recommend!",
-                            rating: 5,
-                        },
-                    ].map((review) => (
-                        <div
-                            key={review.name}
-                            className="p-6 rounded-2xl border bg-card hover:shadow-lg transition-all duration-300"
-                        >
-                            <div className="flex gap-1 mb-4">
-                                {Array.from({ length: review.rating }).map((_, i) => (
-                                    <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                                ))}
-                            </div>
-                            <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-                                &ldquo;{review.text}&rdquo;
-                            </p>
-                            <div>
-                                <p className="font-semibold text-sm">{review.name}</p>
-                                <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                                    <MapPin className="w-3 h-3" />
-                                    {review.city}
+                    {dbReviews.length > 0 ? (
+                        dbReviews.map((review: any) => (
+                            <div
+                                key={review.id}
+                                className="p-6 rounded-2xl border bg-card hover:shadow-lg transition-all duration-300"
+                            >
+                                <div className="flex gap-1 mb-4">
+                                    {Array.from({ length: review.rating }).map((_, i) => (
+                                        <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
+                                    ))}
+                                </div>
+                                <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+                                    &ldquo;{review.text}&rdquo;
                                 </p>
+                                <div>
+                                    <p className="font-semibold text-sm">{review.name}</p>
+                                    <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                                        <MapPin className="w-3 h-3" />
+                                        {review.city || "India"}
+                                    </p>
+                                </div>
                             </div>
-                        </div>
-                    ))}
+                        ))
+                    ) : (
+                        [
+                            {
+                                name: "Priya Sharma",
+                                city: "Mumbai",
+                                text: "Sold my old MacBook in 2 days! The AI listed it perfectly and the escrow gave the buyer confidence. Got ₹45,000 directly in my bank.",
+                                rating: 5,
+                            },
+                            {
+                                name: "Rahul Verma",
+                                city: "Delhi",
+                                text: "Found a barely-used PS5 for ₹30K. The condition was exactly as described. Shipping was fast and I had 7 days to verify. Absolutely love this platform!",
+                                rating: 5,
+                            },
+                            {
+                                name: "Ananya Patel",
+                                city: "Bangalore",
+                                text: "I've sold 15+ items on SecondSell. The AI description feature saves me so much time. Just snap a photo and it does the rest. Highly recommend!",
+                                rating: 5,
+                            },
+                        ].map((review) => (
+                            <div
+                                key={review.name}
+                                className="p-6 rounded-2xl border bg-card hover:shadow-lg transition-all duration-300"
+                            >
+                                <div className="flex gap-1 mb-4">
+                                    {Array.from({ length: review.rating }).map((_, i) => (
+                                        <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
+                                    ))}
+                                </div>
+                                <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+                                    &ldquo;{review.text}&rdquo;
+                                </p>
+                                <div>
+                                    <p className="font-semibold text-sm">{review.name}</p>
+                                    <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                                        <MapPin className="w-3 h-3" />
+                                        {review.city}
+                                    </p>
+                                </div>
+                            </div>
+                        ))
+                    )}
                 </div>
             </section>
         </div>

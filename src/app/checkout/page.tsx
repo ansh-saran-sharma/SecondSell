@@ -185,7 +185,7 @@ export default function CheckoutPage() {
                             <div className="space-y-3">
                                 {[
                                     { icon: Shield, text: "Payment held in escrow until you confirm receipt" },
-                                    { icon: CheckCircle, text: "48-hour inspection window after delivery" },
+                                    { icon: CheckCircle, text: "7-day inspection window after delivery" },
                                     { icon: CreditCard, text: "Full refund if item not as described" },
                                 ].map((item) => (
                                     <div key={item.text} className="flex items-start gap-3">

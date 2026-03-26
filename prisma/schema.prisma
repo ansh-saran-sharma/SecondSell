@@ -45,6 +45,7 @@ model User {
   notifications      Notification[]
   adminAuditLogs     AdminAuditLog[]
   payouts            Payout[]
+  reviews            Review[]
 
   @@map("users")
 }
@@ -595,4 +596,26 @@ model SiteConfig {
 
   @@index([group])
   @@map("site_config")
+}
+
+// ============================================================
+// REVIEWS / TESTIMONIALS
+// ============================================================
+
+model Review {
+  id         String   @id @default(cuid())
+  userId     String?  @map("user_id")
+  name       String
+  city       String?
+  text       String   @db.Text
+  rating     Int      @default(5)
+  isFeatured Boolean  @default(false) @map("is_featured")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([isFeatured])
+  @@index([createdAt])
+  @@map("reviews")
 }
